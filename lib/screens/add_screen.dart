@@ -1,7 +1,9 @@
 // lib/screens/add_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../models/album.dart';
+import '../widgets/custom_button.dart';  // ⭐ IMPORT
 
 class AddScreen extends StatefulWidget {
   const AddScreen({super.key});
@@ -11,23 +13,17 @@ class AddScreen extends StatefulWidget {
 }
 
 class _AddScreenState extends State<AddScreen> {
-  // 1. Clé pour le formulaire (permet de valider)
   final _formKey = GlobalKey<FormState>();
-  
-  // 2. Contrôleurs pour chaque champ
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _artistController = TextEditingController();
   final TextEditingController _yearController = TextEditingController();
   final TextEditingController _genreController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _tracksController = TextEditingController();
-  
-  // 3. État pour le chargement
   bool _isLoading = false;
 
   @override
   void dispose() {
-    // Nettoyer les contrôleurs (libérer la mémoire)
     _titleController.dispose();
     _artistController.dispose();
     _yearController.dispose();
@@ -37,18 +33,13 @@ class _AddScreenState extends State<AddScreen> {
     super.dispose();
   }
 
-  // 4. Fonction de validation et soumission
   void _submitForm() {
-    // Vérifier si le formulaire est valide
     if (_formKey.currentState!.validate()) {
-      // Activer le chargement
       setState(() {
         _isLoading = true;
       });
 
-      // Simuler un délai (comme si on envoyait à une base de données)
       Future.delayed(const Duration(seconds: 2), () {
-        // Créer le nouvel album
         final newAlbum = Album(
           id: DateTime.now().millisecondsSinceEpoch.toString(),
           title: _titleController.text,
@@ -60,22 +51,18 @@ class _AddScreenState extends State<AddScreen> {
           isFavorite: false,
         );
 
-        // Désactiver le chargement
         setState(() {
           _isLoading = false;
         });
 
-        // Afficher un message de succès
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('✅ Album ajouté avec succès !'),
             backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
           ),
         );
 
-        // Retourner à l'accueil avec le nouvel album
-        Navigator.pop(context, newAlbum);
+        context.pop(newAlbum);
       });
     }
   }
@@ -87,13 +74,14 @@ class _AddScreenState extends State<AddScreen> {
         title: const Text('Ajouter un album'),
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: () => context.pop(),
+        ),
         actions: [
-          // Bouton d'aide
           IconButton(
             icon: const Icon(Icons.help_outline),
-            onPressed: () {
-              _showHelpDialog(context);
-            },
+            onPressed: () => _showHelpDialog(context),
           ),
         ],
       ),
@@ -104,12 +92,8 @@ class _AddScreenState extends State<AddScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // En-tête
               _buildHeader(),
-              
               const SizedBox(height: 24),
-              
-              // Champs du formulaire
               _buildTitleField(),
               const SizedBox(height: 16),
               _buildArtistField(),
@@ -121,10 +105,7 @@ class _AddScreenState extends State<AddScreen> {
               _buildDescriptionField(),
               const SizedBox(height: 16),
               _buildTracksField(),
-              
               const SizedBox(height: 24),
-              
-              // Boutons d'action
               _buildActionButtons(),
             ],
           ),
@@ -133,7 +114,6 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  // 5. En-tête
   Widget _buildHeader() {
     return Center(
       child: Column(
@@ -172,7 +152,6 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  // 6. Champ Titre (obligatoire)
   Widget _buildTitleField() {
     return TextFormField(
       controller: _titleController,
@@ -198,7 +177,6 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  // 7. Champ Artiste (obligatoire)
   Widget _buildArtistField() {
     return TextFormField(
       controller: _artistController,
@@ -221,7 +199,6 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  // 8. Champ Année
   Widget _buildYearField() {
     return TextFormField(
       controller: _yearController,
@@ -252,7 +229,6 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  // 9. Champ Genre
   Widget _buildGenreField() {
     return TextFormField(
       controller: _genreController,
@@ -266,16 +242,9 @@ class _AddScreenState extends State<AddScreen> {
         filled: true,
         fillColor: Colors.grey[50],
       ),
-      validator: (value) {
-        if (value != null && value.isNotEmpty && value.length < 2) {
-          return '⚠️ Le genre doit contenir au moins 2 caractères';
-        }
-        return null;
-      },
     );
   }
 
-  // 10. Champ Description
   Widget _buildDescriptionField() {
     return TextFormField(
       controller: _descriptionController,
@@ -293,7 +262,6 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  // 11. Champ Pistes
   Widget _buildTracksField() {
     return TextFormField(
       controller: _tracksController,
@@ -311,76 +279,25 @@ class _AddScreenState extends State<AddScreen> {
     );
   }
 
-  // 12. Boutons d'action
   Widget _buildActionButtons() {
     return Column(
       children: [
-        // Bouton Ajouter
-        SizedBox(
-          width: double.infinity,
-          height: 54,
-          child: ElevatedButton(
-            onPressed: _isLoading ? null : _submitForm,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.deepPurple,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: _isLoading
-                ? const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      ),
-                      SizedBox(width: 12),
-                      Text('Ajout en cours...'),
-                    ],
-                  )
-                : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.save),
-                      SizedBox(width: 8),
-                      Text(
-                        'Ajouter l\'album',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
+        CustomButton(
+          text: 'Ajouter l\'album',
+          icon: Icons.save,
+          isLoading: _isLoading,
+          onPressed: _submitForm,
         ),
         const SizedBox(height: 12),
-        
-        // Bouton Annuler
-        SizedBox(
-          width: double.infinity,
-          height: 50,
-          child: OutlinedButton(
-            onPressed: _isLoading ? null : () => Navigator.pop(context),
-            style: OutlinedButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('Annuler'),
-          ),
+        CustomButton(
+          text: 'Annuler',
+          isOutlined: true,
+          onPressed: _isLoading ? () {} : () => context.pop(),
         ),
       ],
     );
   }
 
-  // 13. Dialogue d'aide
   void _showHelpDialog(BuildContext context) {
     showDialog(
       context: context,

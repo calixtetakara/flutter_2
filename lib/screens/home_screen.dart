@@ -1,20 +1,31 @@
 // lib/screens/home_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../data/sample_data.dart';
 import '../models/album.dart';
+import '../widgets/album_card.dart';
+import '../widgets/custom_search_bar.dart';  // ⭐ NOUVEAU NOM
 import 'detail_screen.dart';
-import 'add_screen.dart'; // ⭐ IMPORT POUR L'AJOUT
+import 'add_screen.dart';
+import 'settings_screen.dart';
+import 'favorites_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final VoidCallback onToggleTheme;
+  final bool isDarkMode;
+
+  const HomeScreen({
+    super.key,
+    required this.onToggleTheme,
+    required this.isDarkMode,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // Variables d'état
   List<Album> albums = [];
   List<Album> filteredAlbums = [];
   String searchQuery = '';
@@ -27,7 +38,6 @@ class _HomeScreenState extends State<HomeScreen> {
     filteredAlbums = albums;
   }
 
-  // Fonction de filtrage par recherche
   void filterAlbums(String query) {
     setState(() {
       searchQuery = query;
@@ -36,7 +46,6 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  // Fonction de filtrage par genre
   void filterByGenre(String genre) {
     setState(() {
       currentFilter = genre;
@@ -45,11 +54,9 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  // Application des filtres (recherche + genre)
   void _applyFilters() {
     var result = albums;
     
-    // Filtrer par recherche
     if (searchQuery.isNotEmpty) {
       result = result.where((album) {
         return album.title.toLowerCase().contains(searchQuery.toLowerCase()) ||
@@ -57,7 +64,6 @@ class _HomeScreenState extends State<HomeScreen> {
       }).toList();
     }
     
-    // Filtrer par genre
     if (currentFilter != 'Tous') {
       result = result.where((album) => album.genre == currentFilter).toList();
     }
@@ -73,6 +79,24 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.favorite),
+            onPressed: () => context.go('/favorites'),
+            tooltip: 'Voir les favoris',
+          ),
+          IconButton(
+            icon: Icon(
+              widget.isDarkMode ? Icons.light_mode : Icons.dark_mode,
+              color: Colors.white,
+            ),
+            onPressed: widget.onToggleTheme,
+            tooltip: widget.isDarkMode ? 'Mode clair' : 'Mode sombre',
+          ),
+          IconButton(
+            icon: const Icon(Icons.settings),
+            onPressed: () => context.go('/settings'),
+            tooltip: 'Paramètres',
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Center(
@@ -86,7 +110,21 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: Column(
         children: [
-          _buildSearchBar(),
+          // ⭐ UTILISATION DE CUSTOM_SEARCH_BAR ⭐
+          CustomSearchBar(
+            hintText: 'Rechercher un album ou artiste...',
+            hasText: searchQuery.isNotEmpty,
+            onChanged: (value) {
+              searchQuery = value;
+              _applyFilters();
+              setState(() {});
+            },
+            onClear: () {
+              searchQuery = '';
+              _applyFilters();
+              setState(() {});
+            },
+          ),
           _buildGenreFilters(),
           Expanded(
             child: filteredAlbums.isEmpty
@@ -95,30 +133,20 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      // ⭐ FLOATING ACTION BUTTON MODIFIÉ POUR L'AJOUT ⭐
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          // Navigation vers l'écran d'ajout
-          final result = await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const AddScreen(),
-            ),
-          );
+          final result = await context.push('/add');
           
-          // Si un album a été ajouté
           if (result != null && result is Album) {
             setState(() {
               albums.add(result);
               _applyFilters();
             });
             
-            // Message de confirmation
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('🎵 ${result.title} a été ajouté !'),
                 backgroundColor: Colors.green,
-                duration: const Duration(seconds: 2),
               ),
             );
           }
@@ -128,44 +156,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // BARRE DE RECHERCHE
-  Widget _buildSearchBar() {
-    return Padding(
-      padding: const EdgeInsets.all(12.0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.grey[100],
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey[300]!),
-        ),
-        child: TextField(
-          decoration: InputDecoration(
-            hintText: 'Rechercher un album ou artiste...',
-            prefixIcon: const Icon(Icons.search, color: Colors.deepPurple),
-            suffixIcon: searchQuery.isNotEmpty
-                ? IconButton(
-                    icon: const Icon(Icons.clear, color: Colors.grey),
-                    onPressed: () {
-                      searchQuery = '';
-                      _applyFilters();
-                      setState(() {});
-                    },
-                  )
-                : null,
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(vertical: 16),
-          ),
-          onChanged: (value) {
-            searchQuery = value;
-            _applyFilters();
-            setState(() {});
-          },
-        ),
-      ),
-    );
-  }
-
-  // FILTRES PAR GENRE
   Widget _buildGenreFilters() {
     final genres = albums.map((album) => album.genre).toSet().toList();
     genres.sort();
@@ -188,7 +178,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // UN FILTRE (CHIP)
   Widget _buildFilterChip(String label, String genre) {
     final isSelected = currentFilter == genre;
     
@@ -212,72 +201,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // LISTE DES ALBUMS
   Widget _buildAlbumList() {
     return ListView.builder(
       padding: const EdgeInsets.all(16),
       itemCount: filteredAlbums.length,
       itemBuilder: (context, index) {
         final album = filteredAlbums[index];
-        return _buildAlbumCard(album);
+        return AlbumCard(
+          album: album,
+          onTap: () {
+            context.go('/detail/${album.id}');
+          },
+        );
       },
     );
   }
 
-  // CARTE D'UN ALBUM
-  Widget _buildAlbumCard(Album album) {
-    return Card(
-      elevation: 3,
-      margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: Colors.deepPurple[100],
-          child: const Icon(
-            Icons.album,
-            color: Colors.deepPurple,
-          ),
-        ),
-        title: Text(
-          album.title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-          ),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('${album.artist} • ${album.year}'),
-            Text(
-              album.genre,
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.deepPurple[400],
-              ),
-            ),
-          ],
-        ),
-        trailing: Icon(
-          album.isFavorite ? Icons.favorite : Icons.favorite_border,
-          color: album.isFavorite ? Colors.red : Colors.grey,
-        ),
-        onTap: () {
-          // Navigation vers l'écran de détail
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => DetailScreen(album: album),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  // ÉTAT VIDE (AUCUN RÉSULTAT)
   Widget _buildEmptyState() {
     return Center(
       child: Column(

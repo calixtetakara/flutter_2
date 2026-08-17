@@ -1,6 +1,7 @@
 // lib/screens/detail_screen.dart
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../models/album.dart';
 
 class DetailScreen extends StatelessWidget {
@@ -48,9 +49,9 @@ class DetailScreen extends StatelessWidget {
             const SizedBox(height: 24),
             _buildInfoSection(),
             const SizedBox(height: 24),
-            _buildTracksSection(),
+            _buildTracksSection(context), // ⭐ PASSER context
             const SizedBox(height: 24),
-            _buildActionButtons(context),  // ← On passe context
+            _buildActionButtons(context),
           ],
         ),
       ),
@@ -176,7 +177,8 @@ class DetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTracksSection() {
+  // ⭐ SECTION PISTES CORRIGÉE AVEC context ⭐
+  Widget _buildTracksSection(BuildContext context) {
     return Card(
       elevation: 2,
       child: Padding(
@@ -204,10 +206,11 @@ class DetailScreen extends StatelessWidget {
               ],
             ),
             const Divider(),
+            // ⭐ PASSER context à _buildTrackTile ⭐
             ...album.tracks.asMap().entries.map((entry) {
               final index = entry.key;
               final track = entry.value;
-              return _buildTrackTile(index + 1, track);
+              return _buildTrackTile(index + 1, track, context);
             }),
           ],
         ),
@@ -215,7 +218,8 @@ class DetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTrackTile(int number, String trackName) {
+  // ⭐ MÉTHODE CORRIGÉE AVEC context EN PARAMÈTRE ⭐
+  Widget _buildTrackTile(int number, String trackName, BuildContext context) {
     return ListTile(
       leading: CircleAvatar(
         backgroundColor: Colors.deepPurple[100],
@@ -233,13 +237,19 @@ class DetailScreen extends StatelessWidget {
         icon: const Icon(Icons.play_circle_outline),
         color: Colors.deepPurple,
         onPressed: () {
-          // On utilise le context du build principal via un Builder
+          // ⭐ MAINTENANT context EST DISPONIBLE ⭐
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Lecture de : $trackName'),
+              duration: const Duration(seconds: 2),
+            ),
+          );
         },
       ),
     );
   }
 
-  // ⭐ MÉTHODE CORRIGÉE : on passe BuildContext en paramètre ⭐
+  // ⭐ BOUTONS D'ACTION CORRIGÉS ⭐
   Widget _buildActionButtons(BuildContext context) {
     return Row(
       children: [
@@ -266,8 +276,8 @@ class DetailScreen extends StatelessWidget {
         Expanded(
           child: OutlinedButton.icon(
             onPressed: () {
-              // ⭐ MAINTENANT context EST DISPONIBLE ⭐
-              Navigator.pop(context);
+              // ⭐ RETOUR AVEC GO ROUTER ⭐
+              context.pop();
             },
             icon: const Icon(Icons.arrow_back),
             label: const Text('Retour'),
